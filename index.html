@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foresight Tool 9: Scenario Planning — 2031 Baseline Set</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,300;0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F8F7F4;
+  --surface: #FFFFFF;
+  --surface2: #F0EFEA;
+  --text: #1B1A17;
+  --text2: #57564E;
+  --text3: #9A998F;
+  --border: #E0DED6;
+  --border2: #CCCAC0;
+
+  --q1: #15803D; --q1-bg: #F0FDF4; --q1-border: #BBF7D0; --q1-light: #DCFCE7;
+  --q2: #1D4ED8; --q2-bg: #EFF6FF; --q2-border: #BFDBFE; --q2-light: #DBEAFE;
+  --q3: #B45309; --q3-bg: #FFFBEB; --q3-border: #FDE68A; --q3-light: #FEF3C7;
+  --q4: #B91C1C; --q4-bg: #FEF2F2; --q4-border: #FECACA; --q4-light: #FEE2E2;
+
+  --font-display: 'Sora', sans-serif;
+  --font-body: 'Literata', Georgia, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.header {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 3rem 2rem 2rem;
+  text-align: center;
+}
+
+.tool-id {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--q2);
+  margin-bottom: 0.5rem;
+}
+
+.header h1 {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.025em;
+}
+
+.header h1 span {
+  font-weight: 300;
+  color: var(--text2);
+}
+
+.header .desc {
+  font-size: 1rem;
+  color: var(--text2);
+  max-width: 580px;
+  margin: 0 auto;
+  line-height: 1.8;
+}
+
+/* ─── SCENARIO STACK ─── */
+.scenario-stack {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 2rem 3rem;
+}
+
+.scenario-stage {
+  margin-bottom: 8px;
+}
+
+/* Scenario bar */
+.scenario-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+
+.scenario-bar:hover { transform: scale(1.005); }
+
+.scenario-stage.active .scenario-bar {
+  border-color: var(--border2);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+}
+
+.sbar-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  border-radius: 12px;
+}
+
+.sbar-badge {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 5px;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  color: white;
+}
+
+.sbar-center {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.sbar-name {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sbar-sub {
+  font-size: 0.88rem;
+  color: var(--text2);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.sbar-id {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 500;
+  color: var(--text3);
+  position: relative;
+  z-index: 1;
+  min-width: 24px;
+  text-align: right;
+}
+
+.sbar-arrow {
+  font-size: 1rem;
+  color: var(--text3);
+  transition: transform 0.2s;
+  position: relative;
+  z-index: 1;
+}
+
+.scenario-stage.active .sbar-arrow { transform: rotate(90deg); }
+
+/* Branch panel */
+.scenario-branch {
+  display: none;
+  padding: 8px 0 0;
+  animation: branchIn 0.3s ease both;
+}
+
+.scenario-stage.active .scenario-branch { display: block; }
+
+@keyframes branchIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.branch-frame {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* World description */
+.world-desc {
+  padding: 16px 20px;
+  font-size: 0.95rem;
+  color: var(--text2);
+  line-height: 1.8;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Tabbed sections inside the branch */
+.branch-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.btab {
+  flex: 1;
+  padding: 10px 12px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text3);
+  border: none;
+  background: transparent;
+  transition: all 0.15s;
+  border-bottom: 2px solid transparent;
+}
+
+.btab:hover { color: var(--text2); background: rgba(255,255,255,0.5); }
+.btab.on { color: var(--text); background: var(--surface); border-bottom-color: var(--text); }
+
+.branch-content {
+  padding: 16px 20px;
+}
+
+.bpanel { display: none; }
+.bpanel.vis { display: block; }
+
+/* Timeline */
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+
+.timeline-item:last-child { border-bottom: none; }
+
+.tl-year {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  min-width: 40px;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.tl-text {
+  font-size: 0.88rem;
+  color: var(--text2);
+  line-height: 1.65;
+}
+
+/* Winners / Losers */
+.wl-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wl-card {
+  padding: 14px 16px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.wl-card h4 {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* Strategy moves */
+.move-card {
+  padding: 14px 18px;
+  border-radius: 8px;
+  border: 1px solid;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.move-card:last-child { margin-bottom: 0; }
+
+.move-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.move-label {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.move-title {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.move-body {
+  font-size: 0.85rem;
+  color: var(--text2);
+  line-height: 1.7;
+  display: none;
+}
+
+.move-card.open .move-body { display: block; }
+
+.move-hint {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  color: var(--text3);
+  margin-top: 3px;
+}
+
+.move-card.open .move-hint { display: none; }
+
+/* Disconfirmation */
+.disconf-box {
+  padding: 14px 18px;
+  border-radius: 8px;
+  border-left: 4px solid;
+  font-size: 0.9rem;
+  color: var(--text2);
+  line-height: 1.75;
+}
+
+.disconf-box strong {
+  font-weight: 700;
+  color: var(--text);
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.footer {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 700px) {
+  .header h1 { font-size: 1.9rem; }
+  .header, .scenario-stack { padding-left: 1rem; padding-right: 1rem; }
+  .wl-grid { grid-template-columns: 1fr; }
+  .branch-tabs { flex-wrap: wrap; }
+  .sbar-badge { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="tool-id">Foresight Tool 9 — Scenario Planning</div>
+  <h1>Four Futures <span>for 2031</span></h1>
+  <p class="desc">Four detailed narrative scenarios for your career context five years from now. Not optimistic vs. pessimistic — four structurally different worlds, each demanding a different strategy. Click any scenario to explore its timeline, winners, losers, your moves, and the signals that tell you it's not happening.</p>
+</div>
+
+<div class="scenario-stack" id="scenario-stack"></div>
+
+<div class="footer">
+  <span>Strategic Foresight Engine — Scenario Planning (2031 Baseline Set)</span>
+  <span>Generated April 2026</span>
+</div>
+
+<script>
+const scenarios = [
+  {
+    id: 'Q1', badge: 'Baseline', badgeColor: 'var(--q1)', color: 'var(--q1)', bg: 'var(--q1-bg)', border: 'var(--q1-border)', light: 'var(--q1-light)',
+    name: 'The Reform Window',
+    sub: 'AI advances steadily, a major incident triggers bipartisan federal legislation, the profession evolves without collapsing.',
+    worldDesc: 'AI creates visible disruption that\'s manageable — not catastrophic, not trivial. A deepfake election scandal in 2028 forces Congress to act. Bipartisan federal AI legislation passes with broad preemption provisions. Law schools adapt. By 2031, the profession has absorbed AI into its structure, AI governance is an established practice area, and the entry pipeline has been redesigned. This is the world where reform happens because the window opened at the right time.',
+    timeline: [
+      { year:'2026', text:'EU AI Act enforcement begins. 741 state bills create compliance complexity. Firms expand AI practice groups.' },
+      { year:'2027', text:'First major AI malpractice case reaches appeals court. Law schools begin integrating AI into 1L curriculum. Your law school entry year.' },
+      { year:'2028', text:'A deepfake election scandal forces Congress to act. Bipartisan AI legislation passes with broad preemption provisions.' },
+      { year:'2029', text:'Federal AI framework takes shape. New regulatory agency or expanded FTC mandate. Compliance market consolidates around federal standards.' },
+      { year:'2030', text:'AI handles 30–40% of associate tasks. Firms restructure associate classes. Your 1L clerkship application cycle.' },
+      { year:'2031', text:'The profession has adapted. AI governance is established. The entry pipeline is redesigned. You graduate law school.' }
+    ],
+    winners: 'T14 grads with AI + regulatory expertise. In-house counsel who led AI adoption. Firms that restructured early. Legal tech companies that survived the quality filter.',
+    losers: 'Mid-tier firms that didn\'t invest in AI. Associates trained only on tasks AI now handles. Law schools that didn\'t adapt curricula. Generic legal tech tools that couldn\'t demonstrate ROI.',
+    moves: [
+      { label:'During law school (2027–2030)', title:'Focus on federal AI regulatory law', body:'Take every tech policy and law & economics course. Clerk for a judge handling AI-related cases. Your interdisciplinary profile is perfectly timed for a profession that\'s adapting but not panicking. The reform window means clear rules are forming — be part of shaping them.' },
+      { label:'Post-graduation (2031+)', title:'Enter a firm\'s AI governance practice or federal regulatory role', body:'You arrive at the market at the moment of maximum demand for your specific skill set. The reform window means clear rules + high demand + established career pathways. This is the scenario where your preparation pays off most directly.' }
+    ],
+    disconf: 'No major AI incident triggers political action by 2028. Congress remains gridlocked on AI. State patchwork continues to fragment rather than consolidate. AI adoption in legal stalls due to quality concerns. If these signals appear, shift to Q3 (Legislative Impasse) contingency.'
+  },
+  {
+    id: 'Q2', badge: 'Optimistic', badgeColor: 'var(--q2)', color: 'var(--q2)', bg: 'var(--q2-bg)', border: 'var(--q2-border)', light: 'var(--q2-light)',
+    name: 'The Stranded Remedy',
+    sub: 'AI advances faster than expected — firms have powerful tools but their business model can\'t absorb the change.',
+    worldDesc: 'By 2029, AI handles complex legal research, first-draft briefs, and routine client communication with minimal oversight. The legal profession is caught between a powerful new tool and an institutional structure that can\'t adapt fast enough. Revenue per lawyer rises but total lawyer headcount drops. A new equilibrium emerges: fewer, more expensive lawyers doing judgment-intensive work. The "stranded remedy" is the gap between having the solution and being able to use it.',
+    timeline: [
+      { year:'2026', text:'AI tools begin handling not just research but first-draft legal arguments. Quality improves faster than expected.' },
+      { year:'2027', text:'A major firm announces 40% reduction in associate hiring, citing AI efficiency. Others follow. Your law school entry year — entering a disrupted market.' },
+      { year:'2028', text:'Legal tech companies begin offering complete legal services for routine matters. Bar associations push back but can\'t stop the market.' },
+      { year:'2029', text:'The "stranded remedy" — firms have powerful AI but their business model, training, and culture can\'t absorb the change.' },
+      { year:'2030', text:'New equilibrium: fewer, more expensive lawyers doing judgment-intensive work. AI governance and strategic advisory become premium services.' },
+      { year:'2031', text:'You graduate into a transformed market. Entry-level roles are rare and competitive, but those who enter are fast-tracked to strategic roles.' }
+    ],
+    winners: 'AI-augmented senior lawyers. Legal tech founders. AI governance specialists. Lawyers who pivoted to advisory roles early. In-house counsel who led transformation.',
+    losers: 'Recent graduates without AI skills. Firms that over-hired into the downturn. Law schools at the bottom of the rankings. Lawyers whose only skill was document production.',
+    moves: [
+      { label:'During law school', title:'Your interdisciplinary profile becomes a survival requirement', body:'This is the world where AI fluency isn\'t a differentiator — it\'s table stakes. Focus on client advisory skills, strategic synthesis, and business development. Traditional associate skills (research, memo writing) are largely automated. Your legal experience and analytical foundation become directly applicable to advising clients on AI strategy.' },
+      { label:'Post-graduation', title:'Target strategic advisory roles, not traditional associate positions', body:'Consider in-house AI governance over BigLaw. Or defer graduation to build AI governance experience during a fellowship before the market stabilizes. The traditional associate path may not exist in the form you expect.' }
+    ],
+    disconf: 'AI quality plateaus — "good enough for first drafts" but not advancing to complex reasoning. No major firm reduces associate hiring by more than 15%. The "AI replaces lawyers" narrative fades from mainstream coverage. If these appear, shift to Q1 (Reform Window) or Q4 (Calcification Lock).'
+  },
+  {
+    id: 'Q3', badge: 'Pessimistic', badgeColor: 'var(--q3)', color: 'var(--q3)', bg: 'var(--q3-bg)', border: 'var(--q3-border)', light: 'var(--q3-light)',
+    name: 'The Legislative Impasse',
+    sub: 'AI advances moderately but governance fails — Congress can\'t pass legislation, states create chaos.',
+    worldDesc: 'AI advances at a moderate pace but governance fails. Congress can\'t pass AI legislation due to lobbying gridlock. States create an increasingly chaotic patchwork — contradictory requirements that make operating across state lines a compliance nightmare. The EU AI Act creates a global standard that the U.S. can\'t match, triggering a "Brussels effect." Compliance costs soar without clarity. Lawyers are busy but exhausted — navigating chaos, not building frameworks.',
+    timeline: [
+      { year:'2026', text:'741 state AI bills produce contradictory requirements. Companies struggle to operate across state lines. EU AI Act enforcement creates a competing framework.' },
+      { year:'2027', text:'Multiple federal AI bills introduced but none pass. Lobbying by different industries creates gridlock. Legal uncertainty becomes the default state.' },
+      { year:'2028', text:'A "Brussels effect" begins — companies adopt EU standards globally because it\'s easier than managing 50 state regimes. U.S. influence diminishes.' },
+      { year:'2029', text:'Compliance costs in the U.S. exceed EU compliance costs due to fragmentation. Companies begin relocating AI governance functions to clearer jurisdictions.' },
+      { year:'2030', text:'The impasse becomes structural. Lawyers are busy but stuck in reactive mode — navigating chaos, not building frameworks.' },
+      { year:'2031', text:'You graduate into maximum complexity. Compliance work is abundant but soul-crushing. The profession hasn\'t resolved fundamental governance questions.' }
+    ],
+    winners: 'Multi-state compliance specialists. EU AI Act experts working globally. Lawyers who navigate regulatory uncertainty. Consultancies that systematize compliance.',
+    losers: 'Companies trying to innovate under regulatory uncertainty. Federal policy experts with no framework to implement. Lawyers who specialized in a single state\'s regime. The public.',
+    moves: [
+      { label:'During law school', title:'Focus on comparative regulatory law and EU AI Act expertise', body:'Multi-jurisdictional compliance is the growth area. International experience (studying abroad, EU law courses) becomes more valuable than in other scenarios. Learn to navigate ambiguity — in this world, there are no clear answers, only better frameworks for managing uncertainty.' },
+      { label:'Post-graduation', title:'Position as a "regulatory navigator"', body:'The person who helps organizations find a path through chaos. This is lucrative but be careful not to get trapped in pure compliance work. Keep publishing, keep building the intellectual profile, keep pushing toward the strategic layer. Don\'t let the urgency of compliance consume your long-term positioning.' }
+    ],
+    disconf: 'Bipartisan AI legislation passes Congress. Major states harmonize their AI regulations. A federal agency gains clear jurisdiction over AI governance. If these appear, shift to Q1 (Reform Window).'
+  },
+  {
+    id: 'Q4', badge: 'Disruptive', badgeColor: 'var(--q4)', color: 'var(--q4)', bg: 'var(--q4-bg)', border: 'var(--q4-border)', light: 'var(--q4-light)',
+    name: 'The Calcification Lock',
+    sub: 'AI hype fades — the technology works but doesn\'t transform practice as predicted. Traditional structures persist.',
+    worldDesc: 'AI hype fades. The technology works but doesn\'t transform legal practice as dramatically as predicted. AI tools plateau at "useful but not transformative" — like email or Westlaw, they make things slightly faster but don\'t change the structure. Existing institutions absorb the technology without structural change. The traditional legal career model persists. The billable hour, the partnership track, the credential loop — all intact. The window for AI-driven career differentiation closes.',
+    timeline: [
+      { year:'2026', text:'EU AI Act enforcement is underwhelming. Fines are small. AI tools plateau at "useful but not transformative" for legal work.' },
+      { year:'2027', text:'Legal AI hype cycle enters the "trough of disillusionment." Investment slows. AI practice groups at firms shrink back to normal size.' },
+      { year:'2028', text:'The legal profession declares victory over AI disruption. Traditional credentials, billable hours, and partnership tracks reassert dominance.' },
+      { year:'2029', text:'AI is embedded but unremarkable — like email or Westlaw. No structural change. The "AI lawyer" specialty seems like a niche, not a revolution.' },
+      { year:'2030', text:'Traditional legal education, hiring, and advancement structures persist with minor modifications. The credential loop operates exactly as it has for decades.' },
+      { year:'2031', text:'You graduate into a market that looks more like 2020 than 2035. AI expertise is nice-to-have, not need-to-have.' }
+    ],
+    winners: 'Traditional elite pathway followers. T14 + clerkship + BigLaw still dominates. Law schools that didn\'t overinvest in AI pivots. Partners with large books of business.',
+    losers: 'People who over-specialized in AI governance for a market that didn\'t materialize. Legal tech startups that raised too much on hype. Anyone who skipped the credential loop betting on disruption.',
+    moves: [
+      { label:'During law school', title:'Follow the traditional elite playbook', body:'Top grades, law review, federal clerkship. AI knowledge is a bonus but not the centerpiece. Invest in the fundamentals: legal writing, client skills, analytical depth. The traditional playbook works because the traditional structures survived.' },
+      { label:'Post-graduation', title:'Build on law & economics and game theory as your brand', body:'Your interdisciplinary profile still differentiates — just less dramatically. Focus on law & economics and strategic reasoning as your intellectual identity rather than AI specifically. These are timeless, not hype-cycle-dependent. The robust strategy path works here too.' }
+    ],
+    disconf: 'AI capabilities continue advancing rapidly. More firms create or expand AI practice groups. Regulatory activity accelerates rather than plateaus. AI governance job postings continue growing. If these signals persist, shift to Q1 or Q2 scenarios.'
+  }
+];
+
+function render() {
+  const stack = document.getElementById('scenario-stack');
+  stack.innerHTML = scenarios.map((s, i) => `
+    <div class="scenario-stage" id="sc-${i}">
+      <div class="scenario-bar" onclick="toggleScenario(${i})">
+        <div class="sbar-bg" style="background:${s.color};"></div>
+        <div class="sbar-badge" style="background:${s.badgeColor};">${s.badge}</div>
+        <div class="sbar-center">
+          <div class="sbar-name" style="color:${s.color};">${s.name}</div>
+          <div class="sbar-sub">${s.sub}</div>
+        </div>
+        <div class="sbar-id">${s.id}</div>
+        <div class="sbar-arrow">&#9654;</div>
+      </div>
+      <div class="scenario-branch">
+        <div class="branch-frame" id="bf-${i}">
+          <div class="world-desc">${s.worldDesc}</div>
+          <div class="branch-tabs" id="btabs-${i}">
+            <button class="btab on" onclick="event.stopPropagation(); showBTab(${i},0,this)">Timeline</button>
+            <button class="btab" onclick="event.stopPropagation(); showBTab(${i},1,this)">Winners &amp; Losers</button>
+            <button class="btab" onclick="event.stopPropagation(); showBTab(${i},2,this)">Your Moves</button>
+            <button class="btab" onclick="event.stopPropagation(); showBTab(${i},3,this)">Disconfirmation</button>
+          </div>
+          <div class="branch-content">
+            <!-- Timeline -->
+            <div class="bpanel vis" id="bp-${i}-0">
+              ${s.timeline.map(t => `
+                <div class="timeline-item">
+                  <div class="tl-year" style="color:${s.color};">${t.year}</div>
+                  <div class="tl-text">${t.text}</div>
+                </div>
+              `).join('')}
+            </div>
+            <!-- Winners & Losers -->
+            <div class="bpanel" id="bp-${i}-1">
+              <div class="wl-grid">
+                <div class="wl-card" style="background:${s.bg};">
+                  <h4 style="color:${s.color};">Winners</h4>
+                  ${s.winners}
+                </div>
+                <div class="wl-card" style="background:var(--q4-bg);">
+                  <h4 style="color:var(--q4);">Losers</h4>
+                  ${s.losers}
+                </div>
+              </div>
+            </div>
+            <!-- Your Moves -->
+            <div class="bpanel" id="bp-${i}-2">
+              ${s.moves.map(m => `
+                <div class="move-card" style="border-color:${s.border}; background:${s.bg};" onclick="event.stopPropagation(); this.classList.toggle('open')">
+                  <div class="move-label" style="color:${s.color};">${m.label}</div>
+                  <div class="move-title">${m.title}</div>
+                  <div class="move-hint">click to expand →</div>
+                  <div class="move-body">${m.body}</div>
+                </div>
+              `).join('')}
+            </div>
+            <!-- Disconfirmation -->
+            <div class="bpanel" id="bp-${i}-3">
+              <div class="disconf-box" style="background:${s.bg}; border-color:${s.color};">
+                <strong style="color:${s.color};">How you know this is NOT happening</strong>
+                ${s.disconf}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleScenario(idx) {
+  const el = document.getElementById('sc-' + idx);
+  const wasActive = el.classList.contains('active');
+
+  document.querySelectorAll('.scenario-stage').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.scenario-bar').forEach(b => b.style.opacity = '1');
+
+  if (!wasActive) {
+    el.classList.add('active');
+    document.querySelectorAll('.scenario-stage').forEach((s, i) => {
+      if (i !== idx) s.querySelector('.scenario-bar').style.opacity = '0.3';
+    });
+    el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+}
+
+function showBTab(scIdx, tabIdx, btn) {
+  const tabs = document.getElementById('btabs-' + scIdx);
+  tabs.querySelectorAll('.btab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+
+  for (let t = 0; t < 4; t++) {
+    const panel = document.getElementById('bp-' + scIdx + '-' + t);
+    panel.classList.toggle('vis', t === tabIdx);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
